@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 36" fill="none">
+  <rect x="2" y="2" width="32" height="32" rx="8" fill="#2563EB"/>
+  <path d="M11 22.5L15.5 14L19.5 19.5L23.5 12.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="24" cy="12" r="2" fill="#34D399"/>
+  <text x="44" y="23.5" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" fill="#2563EB">Sentiment</text>
+  <text x="128" y="23.5" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="500" fill="#64748B">Studio</text>
+</svg>

@@ -1,0 +1,243 @@
+{
+  "dataset_name": "Kaggle Amazon Musical Instruments (JSON)",
+  "model_name": "Hybrid Ensemble (Word+Char TF-IDF + Calibrated LinearSVC + Logistic Regression)",
+  "dataset_rows": 10261,
+  "train_rows": 8208,
+  "test_rows": 2053,
+  "accuracy": 0.9001,
+  "macro_f1": 0.5867,
+  "weighted_f1": 0.8806,
+  "labels": [
+    "Negative",
+    "Neutral",
+    "Positive"
+  ],
+  "confusion_matrix": [
+    [
+      39,
+      8,
+      46
+    ],
+    [
+      9,
+      31,
+      115
+    ],
+    [
+      10,
+      17,
+      1778
+    ]
+  ],
+  "classification_report": {
+    "Negative": {
+      "precision": 0.6724137931034483,
+      "recall": 0.41935483870967744,
+      "f1-score": 0.5165562913907285,
+      "support": 93.0
+    },
+    "Neutral": {
+      "precision": 0.5535714285714286,
+      "recall": 0.2,
+      "f1-score": 0.2938388625592417,
+      "support": 155.0
+    },
+    "Positive": {
+      "precision": 0.9169675090252708,
+      "recall": 0.9850415512465374,
+      "f1-score": 0.9497863247863247,
+      "support": 1805.0
+    },
+    "accuracy": 0.9001461276181199,
+    "macro avg": {
+      "precision": 0.7143175769000493,
+      "recall": 0.5347987966520716,
+      "f1-score": 0.586727159578765,
+      "support": 2053.0
+    },
+    "weighted avg": {
+      "precision": 0.8784531943389216,
+      "recall": 0.9001461276181199,
+      "f1-score": 0.8806376400561794,
+      "support": 2053.0
+    }
+  },
+  "benchmarks": [
+    {
+      "model": "Logistic Regression (Balanced)",
+      "accuracy": 0.8758,
+      "weighted_f1": 0.8803,
+      "macro_f1": 0.6193
+    },
+    {
+      "model": "Calibrated LinearSVC",
+      "accuracy": 0.8982,
+      "weighted_f1": 0.8727,
+      "macro_f1": 0.5551
+    },
+    {
+      "model": "Hybrid Ensemble (SVC + LR)",
+      "accuracy": 0.9001,
+      "weighted_f1": 0.8806,
+      "macro_f1": 0.5867
+    },
+    {
+      "model": "VADER Lexicon (Zero-Shot)",
+      "accuracy": 0.8592,
+      "weighted_f1": 0.8409,
+      "macro_f1": 0.4643
+    }
+  ],
+  "top_features": {
+    "Negative": [
+      {
+        "term": "not",
+        "weight": 2.5902
+      },
+      {
+        "term": "not work",
+        "weight": 2.1863
+      },
+      {
+        "term": "not good",
+        "weight": 2.0599
+      },
+      {
+        "term": "two star",
+        "weight": 2.0565
+      },
+      {
+        "term": "broke",
+        "weight": 1.9589
+      },
+      {
+        "term": "crap",
+        "weight": 1.8133
+      },
+      {
+        "term": "not fit",
+        "weight": 1.7273
+      },
+      {
+        "term": "defective",
+        "weight": 1.6179
+      },
+      {
+        "term": "fell",
+        "weight": 1.5965
+      },
+      {
+        "term": "junk",
+        "weight": 1.5659
+      },
+      {
+        "term": "save money",
+        "weight": 1.5324
+      },
+      {
+        "term": "ok pick",
+        "weight": 1.472
+      }
+    ],
+    "Neutral": [
+      {
+        "term": "ok",
+        "weight": 3.4399
+      },
+      {
+        "term": "three star",
+        "weight": 1.6231
+      },
+      {
+        "term": "thin",
+        "weight": 1.6094
+      },
+      {
+        "term": "not bad",
+        "weight": 1.5815
+      },
+      {
+        "term": "alright",
+        "weight": 1.4247
+      },
+      {
+        "term": "okay",
+        "weight": 1.3754
+      },
+      {
+        "term": "not great",
+        "weight": 1.3466
+      },
+      {
+        "term": "not impressed",
+        "weight": 1.3427
+      },
+      {
+        "term": "overall",
+        "weight": 1.2852
+      },
+      {
+        "term": "use",
+        "weight": 1.2163
+      },
+      {
+        "term": "good tool",
+        "weight": 1.1811
+      },
+      {
+        "term": "feel",
+        "weight": 1.1807
+      }
+    ],
+    "Positive": [
+      {
+        "term": "great",
+        "weight": 2.5169
+      },
+      {
+        "term": "perfect",
+        "weight": 1.7927
+      },
+      {
+        "term": "love",
+        "weight": 1.4409
+      },
+      {
+        "term": "easy",
+        "weight": 1.4383
+      },
+      {
+        "term": "best",
+        "weight": 1.4062
+      },
+      {
+        "term": "awesome",
+        "weight": 1.4014
+      },
+      {
+        "term": "well",
+        "weight": 1.3574
+      },
+      {
+        "term": "nice",
+        "weight": 1.325
+      },
+      {
+        "term": "work great",
+        "weight": 1.0971
+      },
+      {
+        "term": "easy use",
+        "weight": 1.0701
+      },
+      {
+        "term": "beat",
+        "weight": 1.0497
+      },
+      {
+        "term": "yet",
+        "weight": 0.9947
+      }
+    ]
+  }
+}
