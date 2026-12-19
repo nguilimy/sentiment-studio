@@ -24,6 +24,8 @@ COPY data/ ./data/
 COPY models/ ./models/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
+RUN python -c "from src.nlp_pipeline import train_and_save_model; train_and_save_model()"
+
 EXPOSE 8000
 
 CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port ${PORT:-8000}"]
