@@ -3,7 +3,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #ffffff;
+  --background: #fafafa;
   --foreground: #09090b;
   --card: #ffffff;
   --card-foreground: #09090b;
@@ -19,7 +19,7 @@
   --destructive: #dc2626;
   --destructive-foreground: #fafafa;
   --ring: #18181b;
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 }
 
 .dark {
@@ -27,14 +27,14 @@
   --foreground: #fafafa;
   --card: #111114;
   --card-foreground: #fafafa;
-  --muted: #1c1c21;
+  --muted: #18181d;
   --muted-foreground: #a1a1aa;
   --border: #27272a;
   --primary: #fafafa;
   --primary-foreground: #18181b;
-  --secondary: #1c1c21;
+  --secondary: #18181d;
   --secondary-foreground: #fafafa;
-  --accent: #1c1c21;
+  --accent: #18181d;
   --accent-foreground: #fafafa;
   --destructive: #ef4444;
   --destructive-foreground: #fafafa;
@@ -71,6 +71,19 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-image: radial-gradient(
+      ellipse 80% 50% at 50% -15%,
+      rgba(37, 99, 235, 0.06),
+      transparent
+    );
+    background-repeat: no-repeat;
+  }
+  .dark body {
+    background-image: radial-gradient(
+      ellipse 80% 50% at 50% -15%,
+      rgba(59, 130, 246, 0.1),
+      transparent
+    );
   }
 }
 

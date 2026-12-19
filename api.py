@@ -29,6 +29,7 @@ from src.nlp_pipeline import (
     predict_vader,
     predict_vader_batch,
     prepare_custom_dataframe,
+    read_raw_text_input,
     read_uploaded_dataset,
     train_and_save_model,
     train_from_dataframe,
@@ -76,20 +77,19 @@ class PredictRequest(BaseModel):
     session_id: str | None = None
 
 
+class AnalyzeTextRequest(BaseModel):
+    text: str
+    title: str = "Written text input"
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/api/analyze")
-async def analyze_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
-    filename = file.filename or "dataset.json"
-    raw_bytes = await file.read()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
+def _run_analysis_pipeline(raw_df: pd.DataFrame, filename: str) -> dict[str, Any]:
+    """Validate, train (if labeled), score, and format dashboard payload."""
     try:
-        raw_df = read_uploaded_dataset(io.BytesIO(raw_bytes), filename)
         text_col, label_col, summary_col = detect_dataset_columns(raw_df, strict=True)
         assert text_col is not None
         df = prepare_custom_dataframe(
@@ -100,8 +100,6 @@ async def analyze_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Failed to parse dataset: {exc}") from exc
 
     metrics = None
     can_train = (
@@ -243,6 +241,32 @@ async def analyze_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
         "metrics": metrics,
         "rows": rows,
     }
+
+
+@app.post("/api/analyze")
+async def analyze_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
+    filename = file.filename or "dataset.json"
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    try:
+        raw_df = read_uploaded_dataset(io.BytesIO(raw_bytes), filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to parse file: {exc}") from exc
+
+    return _run_analysis_pipeline(raw_df, filename)
+
+
+@app.post("/api/analyze-text")
+def analyze_written_text(req: AnalyzeTextRequest) -> dict[str, Any]:
+    try:
+        raw_df = read_raw_text_input(req.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _run_analysis_pipeline(raw_df, req.title or "Written text input")
 
 
 @app.post("/api/predict")

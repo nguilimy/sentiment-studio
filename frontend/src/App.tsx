@@ -47,6 +47,29 @@ export function App() {
     }
   };
 
+  const handleAnalyzeText = async (text: string) => {
+    setIsUploading(true);
+    setUploadError(null);
+    try {
+      const res = await fetch("/api/analyze-text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, title: "Written text input" }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.detail || "Failed to analyze written text.");
+      }
+      const data: AnalyzeResponse = await res.json();
+      setActiveData(data);
+      setActiveTab("overview");
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Failed to analyze written text.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Top Bar */}
@@ -94,7 +117,12 @@ export function App() {
 
       {/* Main content */}
       {!activeData ? (
-        <UploadView onUpload={handleUpload} isLoading={isUploading} error={uploadError} />
+        <UploadView
+          onUploadFile={handleUpload}
+          onAnalyzeText={handleAnalyzeText}
+          isLoading={isUploading}
+          error={uploadError}
+        />
       ) : (
         <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
           {/* Tab navigation */}

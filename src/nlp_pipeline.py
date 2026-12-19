@@ -163,28 +163,83 @@ def normalize_label_series(series: pd.Series) -> pd.Series:
     return series.map(_map_str)
 
 
+def _split_document_segments(text: str) -> list[str]:
+    """Split raw document text into clean non-empty review/sentence segments."""
+    lines = [ln.strip() for ln in re.split(r"[\r\n]+", text) if ln.strip()]
+    if len(lines) == 1 and len(lines[0]) > 240:
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", lines[0]) if s.strip()]
+        if len(sentences) > 1:
+            return sentences
+    return lines
+
+
+def read_raw_text_input(raw_text: str) -> pd.DataFrame:
+    """Convert raw pasted or written text into a DataFrame for sentiment analysis."""
+    segments = _split_document_segments(raw_text)
+    if not segments:
+        raise ValueError("Please enter at least one sentence or review to analyze.")
+    return pd.DataFrame({"reviewText": segments})
+
+
 def read_uploaded_dataset(file_obj: Any, filename: str) -> pd.DataFrame:
-    """Read a CSV, JSON Lines, or JSON array file into a DataFrame."""
+    """Read a CSV, JSON, JSON Lines, PDF, ODF (.odt), or plain text file into a DataFrame."""
+    from io import BytesIO, StringIO
+
     name = filename.lower()
-    if name.endswith(".csv"):
-        return pd.read_csv(file_obj)
-    # Try standard JSON first (array/records), then fall back to JSON Lines
     raw_bytes = file_obj.read() if hasattr(file_obj, "read") else Path(file_obj).read_bytes()
+
+    if name.endswith(".csv"):
+        try:
+            return pd.read_csv(BytesIO(raw_bytes), encoding="utf-8")
+        except UnicodeDecodeError:
+            return pd.read_csv(BytesIO(raw_bytes), encoding="latin-1")
+
+    if name.endswith(".pdf"):
+        from pypdf import PdfReader
+
+        reader = PdfReader(BytesIO(raw_bytes))
+        pages_text = "\n".join((page.extract_text() or "") for page in reader.pages)
+        segments = _split_document_segments(pages_text)
+        if not segments:
+            raise ValueError("No readable text could be extracted from this PDF.")
+        return pd.DataFrame({"reviewText": segments})
+
+    if name.endswith(".odt"):
+        import xml.etree.ElementTree as ET
+        import zipfile
+
+        with zipfile.ZipFile(BytesIO(raw_bytes)) as zf:
+            if "content.xml" not in zf.namelist():
+                raise ValueError("Invalid ODT document: missing content.xml.")
+            xml_bytes = zf.read("content.xml")
+        root = ET.fromstring(xml_bytes)
+        paragraphs = []
+        for elem in root.iter():
+            if elem.tag.endswith("}p") or elem.tag.endswith("}h"):
+                txt = "".join(elem.itertext()).strip()
+                if txt:
+                    paragraphs.append(txt)
+        if not paragraphs:
+            raise ValueError("No readable text found in this ODT document.")
+        return pd.DataFrame({"reviewText": paragraphs})
+
+    if name.endswith((".txt", ".md")):
+        text = raw_bytes.decode("utf-8", errors="replace")
+        return read_raw_text_input(text)
+
+    # JSON array, wrapper dict, or JSON Lines
     text = raw_bytes.decode("utf-8", errors="replace").strip()
     try:
         data = json.loads(text)
         if isinstance(data, list):
             return pd.DataFrame(data)
         if isinstance(data, dict):
-            # Handle {"data": [...]} or {"reviews": [...]} wrappers
             for val in data.values():
                 if isinstance(val, list) and val and isinstance(val[0], dict):
                     return pd.DataFrame(val)
             return pd.DataFrame([data])
     except json.JSONDecodeError:
         pass
-    from io import StringIO
-
     return pd.read_json(StringIO(text), lines=True)
 
 
