@@ -38,7 +38,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Design tokens ─────────────────────────────────────────────────────────────
 SENTIMENT_COLORS = {
     "Positive": "#059669",
     "Neutral": "#D97706",
@@ -69,73 +68,7 @@ SAMPLE_REVIEWS = {
     ),
 }
 
-# ── Theme-aware minimal CSS ───────────────────────────────────────────────────
-st.html("""
-<style>
-[data-testid="stSidebarNav"] { display: none; }
 
-/* Tabular numerals for metrics and tables */
-[data-testid="stMetricValue"],
-[data-testid="stDataFrame"] {
-    font-variant-numeric: tabular-nums;
-}
-
-/* Subtle, clean metric card hover */
-[data-testid="stMetric"] {
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-[data-testid="stMetric"]:hover {
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-}
-
-/* Editorial header for empty state */
-.ss-eyebrow {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    opacity: 0.65;
-    margin-bottom: 0.35rem;
-}
-.ss-title {
-    font-size: 2.1rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
-    margin: 0 0 0.5rem 0;
-}
-.ss-subtitle {
-    font-size: 0.96rem;
-    line-height: 1.6;
-    opacity: 0.78;
-    max-width: 640px;
-    margin: 0 0 1.5rem 0;
-}
-
-/* Compact sidebar format list */
-.ss-fmt-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.35rem 0;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.15);
-    font-size: 0.82rem;
-}
-.ss-fmt-row:last-child {
-    border-bottom: none;
-}
-.ss-fmt-name {
-    font-weight: 600;
-}
-.ss-fmt-desc {
-    opacity: 0.7;
-    font-size: 0.78rem;
-}
-</style>
-""")
-
-
-# ── Helpers ───────────────────────────────────────────────────────────────────
 @st.cache_resource(show_spinner=False)
 def get_pretrained_model():
     if not MODEL_PATH.exists():
@@ -360,14 +293,18 @@ has_dataset = "active_df" in st.session_state
 with st.sidebar:
     if not has_dataset:
         st.badge("Waiting for dataset", icon=":material/upload_file:", color="gray")
-        st.caption("Upload a JSON or CSV review dataset in the main workspace to begin.")
-        st.divider()
+        st.caption("Upload a JSON or CSV review dataset in the main workspace to unlock analytics.")
+
+        st.space("small")
         st.caption("**Accepted formats**")
-        st.html("""
-        <div class="ss-fmt-row"><span class="ss-fmt-name">JSON Array</span><span class="ss-fmt-desc">[{...}, {...}]</span></div>
-        <div class="ss-fmt-row"><span class="ss-fmt-name">JSON Lines</span><span class="ss-fmt-desc">one object / line</span></div>
-        <div class="ss-fmt-row"><span class="ss-fmt-name">CSV</span><span class="ss-fmt-desc">UTF-8 / Latin-1</span></div>
-        """)
+        st.table(
+            pd.DataFrame([
+                {"Format": "JSON Array", "Structure": "[{...}, {...}]"},
+                {"Format": "JSON Lines", "Structure": "One object / line"},
+                {"Format": "CSV", "Structure": "UTF-8 / Latin-1"},
+            ]),
+            border="horizontal",
+        )
     else:
         page = st.radio(
             "Workspace",
@@ -385,7 +322,7 @@ with st.sidebar:
         active_metrics = st.session_state["active_metrics"]
         active_schema = st.session_state["active_schema"]
 
-        st.divider()
+        st.space("small")
         with st.container(border=True):
             st.badge("Active dataset", icon=":material/check_circle:", color="green")
             st.markdown(f"**{active_name}**")
@@ -405,61 +342,61 @@ with st.sidebar:
                 st.session_state.pop(k, None)
             st.rerun()
 
-    st.divider()
+    st.space("small")
     st.caption("Appearance: Light / Dark in **⋮ → Settings**")
 
 
 # ── Empty State ───────────────────────────────────────────────────────────────
 if not has_dataset:
-    st.html("""
-    <div style="padding-top: 0.75rem;">
-        <div class="ss-eyebrow">Natural Language Processing · Sentiment Classification</div>
-        <div class="ss-title">Sentiment Studio</div>
-        <div class="ss-subtitle">
-            Upload a review dataset to classify sentiment, compare a Hybrid TF-IDF Ensemble against
-            NLTK VADER, and export scored results. Nothing is rendered until your file is validated.
-        </div>
-    </div>
-    """)
-
-    with st.container(border=True):
-        st.subheader("Upload dataset", icon=":material/upload_file:")
+    _, center_col, _ = st.columns([0.5, 4, 0.5])
+    with center_col:
+        st.badge("NLP sentiment classification", icon=":material/analytics:", color="blue")
+        st.title("Sentiment Studio")
         st.caption(
-            "Supports `.json` (JSON array or JSON Lines), `.jsonl`, and `.csv`. "
-            "Review text and optional label columns are detected automatically."
+            "Upload a review dataset to classify sentiment, benchmark a Hybrid TF-IDF Ensemble "
+            "against NLTK VADER, and export annotated results. Nothing is rendered until your file is validated."
         )
-        uploaded_file = st.file_uploader(
-            "Select a JSON or CSV review dataset",
-            type=["json", "jsonl", "csv"],
-            key="initial_dataset_uploader",
-            label_visibility="collapsed",
-        )
-        if uploaded_file is not None:
-            try:
-                process_uploaded_dataset(uploaded_file)
-                st.rerun()
-            except Exception as exc:
-                st.error(f"{exc}", icon=":material/block:")
 
-    with st.grid(3, gap="medium"):
-        with st.container(border=True, height="stretch"):
-            st.markdown("**:material/fact_check: Automatic schema validation**")
+        st.space("small")
+        with st.container(border=True):
+            st.subheader("Upload dataset", icon=":material/upload_file:")
             st.caption(
-                "Detects natural-language review columns and optional rating or sentiment labels. "
-                "Files without valid review text are rejected."
+                "Supports `.json` (JSON array or JSON Lines), `.jsonl`, and `.csv`. "
+                "Review text and optional rating or sentiment columns are detected automatically."
             )
-        with st.container(border=True, height="stretch"):
-            st.markdown("**:material/hub: Adaptive NLP pipeline**")
-            st.caption(
-                "Labeled datasets train a custom Word (1–3) and Character (3–5) TF-IDF Ensemble; "
-                "unlabeled datasets are scored with the pretrained model and VADER."
+            uploaded_file = st.file_uploader(
+                "Select a JSON or CSV review dataset",
+                type=["json", "jsonl", "csv"],
+                key="initial_dataset_uploader",
+                label_visibility="collapsed",
             )
-        with st.container(border=True, height="stretch"):
-            st.markdown("**:material/download: Diagnostics and export**")
-            st.caption(
-                "Review sentiment distributions, confusion matrices, predictive n-grams, "
-                "and download annotated results as CSV or JSON."
-            )
+            if uploaded_file is not None:
+                try:
+                    process_uploaded_dataset(uploaded_file)
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"{exc}", icon=":material/block:")
+
+        st.space("small")
+        with st.grid(3, gap="medium"):
+            with st.container(border=True, height="stretch"):
+                st.markdown("**:material/fact_check: Automatic schema validation**")
+                st.caption(
+                    "Detects natural-language review columns and optional rating or sentiment labels. "
+                    "Files without valid review text are rejected."
+                )
+            with st.container(border=True, height="stretch"):
+                st.markdown("**:material/hub: Adaptive NLP pipeline**")
+                st.caption(
+                    "Labeled datasets train a custom Word (1–3) and Character (3–5) TF-IDF Ensemble; "
+                    "unlabeled datasets are scored with the pretrained model and VADER."
+                )
+            with st.container(border=True, height="stretch"):
+                st.markdown("**:material/download: Diagnostics and export**")
+                st.caption(
+                    "Inspect sentiment distributions, confusion matrices, predictive n-grams, "
+                    "and download annotated results as CSV or JSON."
+                )
 
     st.stop()
 

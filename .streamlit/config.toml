@@ -1,85 +1,89 @@
-# Refined dual-mode indigo/slate theme for Sentiment Studio
-# Settings appearance toggle stays available (Light / Dark)
+# Refined dual-mode zinc/cobalt theme for Sentiment Studio
+# Inspired by shadcn/ui — appearance toggle stays available (Light / Dark)
 
 [theme]
 showWidgetBorder = true
 showSidebarBorder = true
 baseRadius = "8px"
 buttonRadius = "8px"
-font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
 headingFont = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
 baseFontSize = 14
 baseFontWeight = 400
-codeFontSize = "13px"
-headingFontSizes = ["30px", "22px", "18px", "16px", "14px", "13px"]
+codeFontSize = "0.875rem"
+headingFontSizes = ["32px", "24px", "18px", "16px", "14px", "13px"]
 headingFontWeights = [700, 600, 600, 600, 500, 500]
 metricValueFontSize = "28px"
 metricValueFontWeight = 700
 linkUnderline = false
-paddingTop = "1.25rem"
+paddingTop = "1.5rem"
 paddingBottom = "3rem"
 
 [theme.light]
-primaryColor = "#2563EB"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#FFFFFF"
-codeBackgroundColor = "#F1F5F9"
-textColor = "#0F172A"
-linkColor = "#1D4ED8"
-borderColor = "#E2E8F0"
-codeTextColor = "#1E293B"
-greenColor = "#10B981"
-redColor = "#EF4444"
-yellowColor = "#F59E0B"
-orangeColor = "#F97316"
+primaryColor = "#18181B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FAFAFA"
+codeBackgroundColor = "#F4F4F5"
+textColor = "#09090B"
+linkColor = "#2563EB"
+borderColor = "#E4E4E7"
+codeTextColor = "#18181B"
+greenColor = "#059669"
+redColor = "#DC2626"
+yellowColor = "#D97706"
+orangeColor = "#EA580C"
 blueColor = "#2563EB"
 violetColor = "#7C3AED"
-grayColor = "#64748B"
-chartCategoricalColors = ["#10B981", "#F59E0B", "#EF4444", "#2563EB", "#7C3AED", "#0EA5E9"]
-dataframeBorderColor = "#E2E8F0"
-dataframeHeaderBackgroundColor = "#F1F5F9"
-dataframeHeaderTextColor = "#0F172A"
+grayColor = "#71717A"
+chartCategoricalColors = ["#059669", "#D97706", "#DC2626", "#2563EB", "#7C3AED", "#0EA5E9"]
+dataframeBorderColor = "#E4E4E7"
+dataframeHeaderBackgroundColor = "#FAFAFA"
+dataframeHeaderTextColor = "#09090B"
 
 [theme.dark]
 primaryColor = "#3B82F6"
-backgroundColor = "#0B1120"
-secondaryBackgroundColor = "#111827"
-codeBackgroundColor = "#1E293B"
-textColor = "#F8FAFC"
+backgroundColor = "#09090B"
+secondaryBackgroundColor = "#18181B"
+codeBackgroundColor = "#27272A"
+textColor = "#FAFAFA"
 linkColor = "#60A5FA"
-borderColor = "#1E293B"
-codeTextColor = "#E2E8F0"
+borderColor = "#27272A"
+codeTextColor = "#E4E4E7"
 greenColor = "#34D399"
 redColor = "#F87171"
 yellowColor = "#FBBF24"
 orangeColor = "#FB923C"
 blueColor = "#60A5FA"
 violetColor = "#A78BFA"
-grayColor = "#94A3B8"
+grayColor = "#A1A1AA"
 chartCategoricalColors = ["#34D399", "#FBBF24", "#F87171", "#60A5FA", "#A78BFA", "#38BDF8"]
-dataframeBorderColor = "#1E293B"
-dataframeHeaderBackgroundColor = "#1E293B"
-dataframeHeaderTextColor = "#F8FAFC"
+dataframeBorderColor = "#27272A"
+dataframeHeaderBackgroundColor = "#18181B"
+dataframeHeaderTextColor = "#FAFAFA"
 
 [theme.sidebar]
-paddingTop = "1rem"
+paddingTop = "1.25rem"
 paddingBottom = "1.5rem"
 
 [theme.light.sidebar]
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F1F5F9"
-codeBackgroundColor = "#F1F5F9"
-textColor = "#0F172A"
-borderColor = "#E2E8F0"
-primaryColor = "#2563EB"
-linkColor = "#1D4ED8"
+backgroundColor = "#FAFAFA"
+secondaryBackgroundColor = "#F4F4F5"
+codeBackgroundColor = "#E4E4E7"
+textColor = "#09090B"
+borderColor = "#E4E4E7"
+primaryColor = "#18181B"
+linkColor = "#2563EB"
+dataframeHeaderBackgroundColor = "#F4F4F5"
+dataframeBorderColor = "#E4E4E7"
 
 [theme.dark.sidebar]
-backgroundColor = "#060A13"
-secondaryBackgroundColor = "#111827"
-codeBackgroundColor = "#1E293B"
-textColor = "#F8FAFC"
-borderColor = "#1E293B"
+backgroundColor = "#09090B"
+secondaryBackgroundColor = "#18181B"
+codeBackgroundColor = "#27272A"
+textColor = "#FAFAFA"
+borderColor = "#27272A"
 primaryColor = "#3B82F6"
 linkColor = "#60A5FA"
+dataframeHeaderBackgroundColor = "#18181B"
+dataframeBorderColor = "#27272A"
