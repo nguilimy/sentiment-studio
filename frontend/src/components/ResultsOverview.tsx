@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Download, Eye, Search, X } from "lucide-react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -12,16 +15,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AnimatedNumber } from "@/components/ui/ai-elements";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { AnalyzeResponse, SentimentLabel } from "@/types/sentiment";
+import type { AnalyzeResponse, ScoredRow, SentimentLabel } from "@/types/sentiment";
 
 const SENTIMENT_COLORS: Record<SentimentLabel, string> = {
-  Positive: "#059669",
-  Neutral: "#D97706",
-  Negative: "#DC2626",
+  Positive: "#10B981",
+  Neutral: "#F59E0B",
+  Negative: "#F43F5E",
 };
 
 function sentimentBadgeVariant(label: string): "positive" | "neutral" | "negative" | "secondary" {
@@ -44,6 +48,7 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
     "Negative",
   ]);
   const [pageSize, setPageSize] = useState(15);
+  const [inspectedRow, setInspectedRow] = useState<ScoredRow | null>(null);
 
   const toggleSentiment = (label: SentimentLabel) => {
     setSelectedSentiments((prev) =>
@@ -52,7 +57,8 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
   };
 
   const filteredRows = useMemo(() => {
-    const active = selectedSentiments.length > 0 ? selectedSentiments : ["Positive", "Neutral", "Negative"];
+    const active =
+      selectedSentiments.length > 0 ? selectedSentiments : ["Positive", "Neutral", "Negative"];
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (!active.includes(r.predicted_sentiment)) return false;
@@ -60,6 +66,27 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
       return true;
     });
   }, [rows, search, selectedSentiments]);
+
+  // Real trend series across review buckets (downsampled up to 30 points for smooth line/area chart)
+  const trendSeries = useMemo(() => {
+    if (rows.length === 0) return [];
+    const bucketCount = Math.min(24, rows.length);
+    const step = Math.max(1, Math.floor(rows.length / bucketCount));
+    const points = [];
+    for (let i = 0; i < rows.length; i += step) {
+      const slice = rows.slice(i, i + step);
+      const avgConf =
+        (slice.reduce((acc, r) => acc + r.confidence, 0) / slice.length) * 100;
+      const avgVader =
+        ((slice.reduce((acc, r) => acc + r.vader_compound, 0) / slice.length + 1) / 2) * 100;
+      points.push({
+        index: `#${i + 1}`,
+        confidence: Number(avgConf.toFixed(1)),
+        vaderIndex: Number(avgVader.toFixed(1)),
+      });
+    }
+    return points;
+  }, [rows]);
 
   const exportCsv = () => {
     const headers = [
@@ -100,110 +127,96 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
   };
 
   const pieData = summary.sentiment_mix.filter((d) => d.count > 0);
+  const tooltipStyle = {
+    borderRadius: "12px",
+    fontSize: "12px",
+    border: "1px solid var(--border)",
+    backgroundColor: "var(--card)",
+    color: "var(--foreground)",
+    boxShadow: "0 12px 30px -8px rgba(0,0,0,0.45)",
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">Sentiment results</h2>
-        <p className="text-xs text-muted-foreground">
-          Dataset: <code className="font-mono">{dataset_name}</code> · Review column:{" "}
-          <code className="font-mono">{schema.text_col}</code>
-        </p>
+      {/* Header + Export */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight">Analytics Overview</h2>
+          <p className="text-xs text-muted-foreground">
+            Source: <code className="font-mono text-foreground">{dataset_name}</code> · Column:{" "}
+            <code className="font-mono text-foreground">{schema.text_col}</code>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={exportCsv}>
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportJson}>
+            <Download className="h-3.5 w-3.5" />
+            Export JSON
+          </Button>
+        </div>
       </div>
 
       {/* Primary KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Total reviews</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {summary.total_rows.toLocaleString()}
-            </div>
-          </CardContent>
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-violet-500 to-indigo-500" />
+          <p className="text-xs font-medium text-muted-foreground">Total Analyzed</p>
+          <div className="mt-2 font-display text-3xl font-bold">
+            <AnimatedNumber value={summary.total_rows} />
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">Validated entries</p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Positive share</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{summary.positive_share}%</div>
-            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-              {summary.positive_count.toLocaleString()} reviews
-            </p>
-          </CardContent>
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-500 to-teal-400" />
+          <p className="text-xs font-medium text-muted-foreground">Positive Share</p>
+          <div className="mt-2 font-display text-3xl font-bold text-emerald-500">
+            <AnimatedNumber value={summary.positive_share} decimals={1} suffix="%" />
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+            {summary.positive_count.toLocaleString()} positive
+          </p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Negative share</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{summary.negative_share}%</div>
-            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-              {summary.negative_count.toLocaleString()} reviews
-            </p>
-          </CardContent>
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-rose-500 to-pink-500" />
+          <p className="text-xs font-medium text-muted-foreground">Negative Share</p>
+          <div className="mt-2 font-display text-3xl font-bold text-rose-500">
+            <AnimatedNumber value={summary.negative_share} decimals={1} suffix="%" />
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+            {summary.negative_count.toLocaleString()} negative
+          </p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>ML / VADER agreement</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{summary.agreement}%</div>
-            <p className="mt-0.5 text-xs text-muted-foreground">Cross-engine concordance</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Secondary KPIs */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Mean confidence</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{summary.mean_confidence}%</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Neutral share</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{summary.neutral_share}%</div>
-            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-              {summary.neutral_count.toLocaleString()} reviews
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>
-              {metrics ? "Hold-out accuracy" : "Mean VADER compound"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {metrics
-                ? `${(metrics.accuracy * 100).toFixed(2)}%`
-                : `${summary.mean_vader_compound >= 0 ? "+" : ""}${summary.mean_vader_compound.toFixed(3)}`}
-            </div>
-          </CardContent>
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cyan-400 to-blue-500" />
+          <p className="text-xs font-medium text-muted-foreground">
+            {metrics ? "Hold-out Accuracy" : "ML / VADER Agreement"}
+          </p>
+          <div className="mt-2 font-display text-3xl font-bold">
+            <AnimatedNumber
+              value={metrics ? metrics.accuracy * 100 : summary.agreement}
+              decimals={1}
+              suffix="%"
+            />
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+            Mean confidence {summary.mean_confidence}%
+          </p>
         </Card>
       </div>
 
-      {/* Charts */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+      {/* Visualizations Grid */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Donut Chart */}
+        <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle>Predicted sentiment mix</CardTitle>
-            <CardDescription>Distribution across Hybrid Ensemble predictions</CardDescription>
+            <CardTitle>Sentiment Polarity Mix</CardTitle>
+            <CardDescription>Hybrid Ensemble classification breakdown</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-64 w-full">
@@ -215,27 +228,20 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                     nameKey="sentiment"
                     cx="50%"
                     cy="50%"
-                    innerRadius={62}
+                    innerRadius={64}
                     outerRadius={94}
-                    paddingAngle={2}
+                    paddingAngle={3}
+                    stroke="none"
                   >
                     {pieData.map((entry) => (
                       <Cell key={entry.sentiment} fill={SENTIMENT_COLORS[entry.sentiment]} />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      border: "1px solid var(--border)",
-                      backgroundColor: "var(--card)",
-                      color: "var(--foreground)",
-                    }}
-                  />
+                  <Tooltip contentStyle={tooltipStyle} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-2 flex items-center justify-center gap-5 text-xs">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-xs">
               {pieData.map((entry) => (
                 <div key={entry.sentiment} className="flex items-center gap-1.5">
                   <span
@@ -243,22 +249,23 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                     style={{ backgroundColor: SENTIMENT_COLORS[entry.sentiment] }}
                   />
                   <span className="text-muted-foreground">{entry.sentiment}</span>
-                  <span className="font-medium tabular-nums">{entry.count.toLocaleString()}</span>
+                  <span className="font-semibold tabular-nums">{entry.count.toLocaleString()}</span>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Rating or Confidence Distribution */}
+        <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle>
-              {summary.rating_distribution ? "Rating distribution" : "Confidence distribution"}
+              {summary.rating_distribution ? "Star Rating Breakdown" : "Confidence Distribution"}
             </CardTitle>
             <CardDescription>
               {summary.rating_distribution
-                ? "Star rating breakdown colored by sentiment polarity"
-                : "Model probability confidence bins across scored reviews"}
+                ? "Ground-truth ratings mapped to sentiment polarity"
+                : "Probability confidence histogram across analyzed entries"}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -269,16 +276,8 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="rating" tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
                     <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                        border: "1px solid var(--border)",
-                        backgroundColor: "var(--card)",
-                        color: "var(--foreground)",
-                      }}
-                    />
-                    <Bar dataKey="count" radius={[5, 5, 0, 0]}>
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                       {summary.rating_distribution.map((entry) => (
                         <Cell key={entry.rating} fill={SENTIMENT_COLORS[entry.polarity]} />
                       ))}
@@ -289,18 +288,15 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="bin" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                     <YAxis tick={{ fontSize: 12 }} stroke="var(--muted-foreground)" />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                        border: "1px solid var(--border)",
-                        backgroundColor: "var(--card)",
-                        color: "var(--foreground)",
-                      }}
-                    />
+                    <Tooltip contentStyle={tooltipStyle} />
                     <Bar dataKey="Positive" stackId="a" fill={SENTIMENT_COLORS.Positive} />
                     <Bar dataKey="Neutral" stackId="a" fill={SENTIMENT_COLORS.Neutral} />
-                    <Bar dataKey="Negative" stackId="a" fill={SENTIMENT_COLORS.Negative} radius={[4, 4, 0, 0]} />
+                    <Bar
+                      dataKey="Negative"
+                      stackId="a"
+                      fill={SENTIMENT_COLORS.Negative}
+                      radius={[5, 5, 0, 0]}
+                    />
                   </BarChart>
                 )}
               </ResponsiveContainer>
@@ -309,35 +305,65 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
         </Card>
       </div>
 
-      {/* Export bar */}
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-sm font-semibold">Export scored dataset</h3>
-            <p className="text-xs text-muted-foreground">
-              Download every row annotated with ML sentiment, confidence score, and VADER scores.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" />
-              Download CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={exportJson}>
-              <Download className="h-3.5 w-3.5" />
-              Download JSON
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Smooth Trend Line / Area Chart across dataset sequence */}
+      {trendSeries.length > 2 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Confidence & Lexicon Trajectory</CardTitle>
+            <CardDescription>
+              Model confidence (%) vs. normalized VADER polarity across sequential segments
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={trendSeries}>
+                  <defs>
+                    <linearGradient id="confGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="vaderGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22D3EE" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#22D3EE" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                  <XAxis dataKey="index" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area
+                    type="monotone"
+                    dataKey="confidence"
+                    name="Model Confidence (%)"
+                    stroke="#8B5CF6"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#confGrad)"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="vaderIndex"
+                    name="VADER Polarity Index"
+                    stroke="#22D3EE"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#vaderGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Scored reviews explorer */}
+      {/* Scored Reviews Explorer */}
       <Card>
         <CardHeader>
-          <CardTitle>Scored reviews explorer</CardTitle>
+          <CardTitle>Scored Reviews Explorer</CardTitle>
           <CardDescription>
             Showing {Math.min(pageSize, filteredRows.length).toLocaleString()} of{" "}
-            {filteredRows.length.toLocaleString()} matching reviews
+            {filteredRows.length.toLocaleString()} matching entries
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -348,8 +374,8 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter reviews by keyword..."
-                className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                placeholder="Search reviews by keyword..."
+                className="h-9 w-full rounded-xl border border-border bg-background/60 pl-9 pr-3 text-sm outline-none focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20"
               />
             </div>
 
@@ -362,10 +388,10 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                     type="button"
                     onClick={() => toggleSentiment(lbl)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                      "rounded-lg border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer",
                       active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                        ? "border-violet-500/50 bg-violet-500/15 text-foreground"
+                        : "border-border bg-transparent text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {lbl}
@@ -376,7 +402,7 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(Number(e.target.value))}
-                className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground outline-none"
+                className="h-8 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none"
                 aria-label="Preview rows"
               >
                 {[10, 15, 25, 50].map((n) => (
@@ -388,28 +414,28 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+              <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2.5 font-medium">Review text</th>
+                  <th className="px-3.5 py-2.5 font-medium">Review Text</th>
                   {rows.some((r) => r.actual_label !== null) && (
-                    <th className="px-3 py-2.5 font-medium">Actual</th>
+                    <th className="px-3.5 py-2.5 font-medium">Actual</th>
                   )}
-                  <th className="px-3 py-2.5 font-medium">ML sentiment</th>
-                  <th className="px-3 py-2.5 font-medium">Confidence</th>
-                  <th className="px-3 py-2.5 font-medium">VADER</th>
-                  <th className="px-3 py-2.5 font-medium text-right">Words</th>
+                  <th className="px-3.5 py-2.5 font-medium">ML Sentiment</th>
+                  <th className="px-3.5 py-2.5 font-medium">Confidence</th>
+                  <th className="px-3.5 py-2.5 font-medium">VADER</th>
+                  <th className="px-3.5 py-2.5 font-medium text-right">Inspect</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border/70">
                 {filteredRows.slice(0, pageSize).map((row) => (
-                  <tr key={row.id} className="hover:bg-muted/30">
-                    <td className="max-w-md px-3 py-2.5 text-foreground">
+                  <tr key={row.id} className="hover:bg-accent/40 transition-colors">
+                    <td className="max-w-md px-3.5 py-2.5 text-foreground">
                       <p className="line-clamp-2 leading-relaxed">{row.review_text}</p>
                     </td>
                     {rows.some((r) => r.actual_label !== null) && (
-                      <td className="whitespace-nowrap px-3 py-2.5">
+                      <td className="whitespace-nowrap px-3.5 py-2.5">
                         {row.actual_label ? (
                           <Badge variant={sentimentBadgeVariant(row.actual_label)}>
                             {row.actual_label}
@@ -419,30 +445,35 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
                         )}
                       </td>
                     )}
-                    <td className="whitespace-nowrap px-3 py-2.5">
+                    <td className="whitespace-nowrap px-3.5 py-2.5">
                       <Badge variant={sentimentBadgeVariant(row.predicted_sentiment)}>
                         {row.predicted_sentiment}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 tabular-nums">
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full bg-primary"
+                            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-400"
                             style={{ width: `${Math.round(row.confidence * 100)}%` }}
                           />
                         </div>
                         <span>{(row.confidence * 100).toFixed(0)}%</span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">
-                      <span className="text-muted-foreground">
-                        {row.vader_sentiment} ({row.vader_compound >= 0 ? "+" : ""}
-                        {row.vader_compound.toFixed(2)})
-                      </span>
+                    <td className="whitespace-nowrap px-3.5 py-2.5 tabular-nums text-muted-foreground">
+                      {row.vader_sentiment} ({row.vader_compound >= 0 ? "+" : ""}
+                      {row.vader_compound.toFixed(2)})
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                      {row.words}
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setInspectedRow(row)}
+                        className="h-7 px-2"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -451,6 +482,52 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Animated Modal for Full Row Inspection */}
+      <AnimatePresence>
+        {inspectedRow && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setInspectedRow(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-panel-elevated w-full max-w-lg rounded-2xl p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Badge variant={sentimentBadgeVariant(inspectedRow.predicted_sentiment)}>
+                    {inspectedRow.predicted_sentiment}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {(inspectedRow.confidence * 100).toFixed(1)}% confidence
+                  </span>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setInspectedRow(null)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <p className="text-sm leading-relaxed text-foreground">{inspectedRow.review_text}</p>
+              <div className="flex flex-wrap gap-3 border-t border-border pt-3 text-xs text-muted-foreground tabular-nums">
+                <span>VADER: {inspectedRow.vader_sentiment}</span>
+                <span>·</span>
+                <span>
+                  Compound: {inspectedRow.vader_compound >= 0 ? "+" : ""}
+                  {inspectedRow.vader_compound.toFixed(3)}
+                </span>
+                <span>·</span>
+                <span>{inspectedRow.words} words</span>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   Bar,
   BarChart,
@@ -9,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AnimatedNumber } from "@/components/ui/ai-elements";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AnalyzeResponse, SentimentLabel } from "@/types/sentiment";
@@ -21,9 +23,9 @@ function badgeVariant(label: string): "positive" | "neutral" | "negative" | "sec
 }
 
 const FEATURE_BAR_COLORS: Record<SentimentLabel, string> = {
-  Positive: "bg-emerald-600",
-  Neutral: "bg-amber-500",
-  Negative: "bg-red-600",
+  Positive: "from-emerald-500 to-teal-400",
+  Neutral: "from-amber-500 to-orange-400",
+  Negative: "from-rose-500 to-pink-500",
 };
 
 interface ModelPerformanceProps {
@@ -32,6 +34,13 @@ interface ModelPerformanceProps {
 
 export function ModelPerformance({ data }: ModelPerformanceProps) {
   const { metrics, summary, dataset_name } = data;
+  const tooltipStyle = {
+    borderRadius: "12px",
+    fontSize: "12px",
+    border: "1px solid var(--border)",
+    backgroundColor: "var(--card)",
+    color: "var(--foreground)",
+  };
 
   if (!metrics) {
     const mlCols = Array.from(
@@ -40,11 +49,11 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">Model performance</h2>
+          <h2 className="font-display text-2xl font-bold tracking-tight">Model Performance</h2>
           <p className="text-xs text-muted-foreground">
-            <code className="font-mono">{dataset_name}</code> has no ground-truth labels, so
-            hold-out accuracy and confusion matrix metrics are unavailable. Upload a labeled dataset
-            (e.g., <code className="font-mono">overall</code>,{" "}
+            <code className="font-mono text-foreground">{dataset_name}</code> has no ground-truth
+            labels, so hold-out accuracy and confusion matrix metrics are unavailable. Upload a
+            labeled dataset (e.g., <code className="font-mono">overall</code>,{" "}
             <code className="font-mono">rating</code>, <code className="font-mono">stars</code>, or{" "}
             <code className="font-mono">sentiment</code>) to train and benchmark a custom model.
           </p>
@@ -52,17 +61,17 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle>ML vs. VADER cross-tabulation</CardTitle>
-            <CardDescription>Agreement counts across uploaded reviews</CardDescription>
+            <CardTitle>ML vs. VADER Cross-Tabulation</CardTitle>
+            <CardDescription>Agreement matrix across analyzed entries</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto rounded-lg border border-border">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+                <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2.5 font-medium">VADER \ ML</th>
+                    <th className="px-3.5 py-2.5 font-medium">VADER \ ML</th>
                     {mlCols.map((c) => (
-                      <th key={c} className="px-3 py-2.5 font-medium text-right">
+                      <th key={c} className="px-3.5 py-2.5 font-medium text-right">
                         {c}
                       </th>
                     ))}
@@ -71,9 +80,9 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                 <tbody className="divide-y divide-border tabular-nums">
                   {summary.vader_vs_ml.map((row) => (
                     <tr key={String(row.vader)}>
-                      <td className="px-3 py-2.5 font-medium">{String(row.vader)}</td>
+                      <td className="px-3.5 py-2.5 font-medium">{String(row.vader)}</td>
                       {mlCols.map((c) => (
-                        <td key={c} className="px-3 py-2.5 text-right">
+                        <td key={c} className="px-3.5 py-2.5 text-right">
                           {Number(row[c] ?? 0).toLocaleString()}
                         </td>
                       ))}
@@ -94,50 +103,45 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Model performance</h2>
+        <h2 className="font-display text-2xl font-bold tracking-tight">Model Performance</h2>
         <p className="text-xs text-muted-foreground">
-          Trained & evaluated on <code className="font-mono">{dataset_name}</code> ·{" "}
+          Trained & evaluated on <code className="font-mono text-foreground">{dataset_name}</code> ·{" "}
           {metrics.test_rows.toLocaleString()} stratified hold-out reviews
         </p>
       </div>
 
       {/* KPI Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Test accuracy</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {(metrics.accuracy * 100).toFixed(2)}%
-            </div>
-          </CardContent>
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-violet-500 to-indigo-500" />
+          <p className="text-xs font-medium text-muted-foreground">Test Accuracy</p>
+          <div className="mt-2 font-display text-3xl font-bold">
+            <AnimatedNumber value={metrics.accuracy * 100} decimals={2} suffix="%" />
+          </div>
         </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Weighted F1</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{metrics.weighted_f1.toFixed(4)}</div>
-          </CardContent>
+
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-500 to-teal-400" />
+          <p className="text-xs font-medium text-muted-foreground">Weighted F1</p>
+          <div className="mt-2 font-display text-3xl font-bold">
+            <AnimatedNumber value={metrics.weighted_f1} decimals={4} />
+          </div>
         </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Macro F1</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{metrics.macro_f1.toFixed(4)}</div>
-          </CardContent>
+
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cyan-400 to-blue-500" />
+          <p className="text-xs font-medium text-muted-foreground">Macro F1</p>
+          <div className="mt-2 font-display text-3xl font-bold">
+            <AnimatedNumber value={metrics.macro_f1} decimals={4} />
+          </div>
         </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Train / Test split</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {metrics.train_rows.toLocaleString()} / {metrics.test_rows.toLocaleString()}
-            </div>
-          </CardContent>
+
+        <Card className="p-5 relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-amber-500 to-orange-400" />
+          <p className="text-xs font-medium text-muted-foreground">Train / Test Split</p>
+          <div className="mt-2 font-display text-2xl font-bold tabular-nums">
+            {metrics.train_rows.toLocaleString()} / {metrics.test_rows.toLocaleString()}
+          </div>
         </Card>
       </div>
 
@@ -146,7 +150,7 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
         <div className="grid gap-4 lg:grid-cols-12">
           <Card className="lg:col-span-7">
             <CardHeader>
-              <CardTitle>Model benchmark comparison</CardTitle>
+              <CardTitle>Model Benchmark Comparison</CardTitle>
               <CardDescription>Accuracy, Weighted F1, and Macro F1 on hold-out split</CardDescription>
             </CardHeader>
             <CardContent>
@@ -154,7 +158,12 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metrics.benchmarks} layout="vertical" margin={{ left: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
-                    <XAxis type="number" domain={[0, 1]} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
+                    <XAxis
+                      type="number"
+                      domain={[0, 1]}
+                      tick={{ fontSize: 11 }}
+                      stroke="var(--muted-foreground)"
+                    />
                     <YAxis
                       dataKey="model"
                       type="category"
@@ -162,19 +171,11 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                       tick={{ fontSize: 11 }}
                       stroke="var(--muted-foreground)"
                     />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                        border: "1px solid var(--border)",
-                        backgroundColor: "var(--card)",
-                        color: "var(--foreground)",
-                      }}
-                    />
+                    <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: "12px" }} />
-                    <Bar dataKey="accuracy" name="Accuracy" fill="#2563EB" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="weighted_f1" name="Weighted F1" fill="#059669" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="macro_f1" name="Macro F1" fill="#D97706" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="accuracy" name="Accuracy" fill="#8B5CF6" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="weighted_f1" name="Weighted F1" fill="#10B981" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="macro_f1" name="Macro F1" fill="#22D3EE" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -183,13 +184,13 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
 
           <Card className="lg:col-span-5">
             <CardHeader>
-              <CardTitle>Benchmark scorecard</CardTitle>
+              <CardTitle>Benchmark Scorecard</CardTitle>
               <CardDescription>Side-by-side hold-out metrics</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="overflow-x-auto rounded-xl border border-border">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+                  <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2.5 font-medium">Model</th>
                       <th className="px-3 py-2.5 font-medium text-right">Acc</th>
@@ -218,7 +219,7 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Confusion matrix</CardTitle>
+            <CardTitle>Confusion Matrix</CardTitle>
             <CardDescription>Actual (rows) vs. Predicted (columns)</CardDescription>
           </CardHeader>
           <CardContent>
@@ -251,9 +252,9 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                             <td
                               key={pred}
                               title={`Actual ${actual} → Predicted ${pred}: ${count} (${rowPct}%)`}
-                              className="rounded-lg border border-border p-3 font-semibold"
+                              className="rounded-xl border border-border p-3 font-semibold transition-transform hover:scale-[1.03]"
                               style={{
-                                backgroundColor: `rgba(37, 99, 235, ${0.08 + ratio * 0.72})`,
+                                backgroundColor: `rgba(139, 92, 246, ${0.1 + ratio * 0.7})`,
                                 color: ratio > 0.45 ? "#ffffff" : "inherit",
                               }}
                             >
@@ -273,13 +274,13 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Per-class report</CardTitle>
+            <CardTitle>Per-Class Report</CardTitle>
             <CardDescription>Precision, recall, F1-score, and support</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto rounded-lg border border-border">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+                <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2.5 font-medium">Class</th>
                     <th className="px-3 py-2.5 font-medium text-right">Precision</th>
@@ -299,7 +300,7 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                         </td>
                         <td className="px-3 py-2.5 text-right">{row.precision.toFixed(3)}</td>
                         <td className="px-3 py-2.5 text-right">{row.recall.toFixed(3)}</td>
-                        <td className="px-3 py-2.5 text-right font-medium">
+                        <td className="px-3 py-2.5 text-right font-semibold">
                           {row["f1-score"].toFixed(3)}
                         </td>
                         <td className="px-3 py-2.5 text-right text-muted-foreground">
@@ -318,7 +319,7 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
       {/* Top predictive n-grams */}
       {metrics.top_features && (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Top predictive n-grams per class</h3>
+          <h3 className="font-display text-sm font-semibold">Top Predictive N-grams</h3>
           <div className="grid gap-4 md:grid-cols-3">
             {labels.map((lbl) => {
               const feats = (metrics.top_features?.[lbl] ?? []).slice(0, 8);
@@ -331,7 +332,7 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                       <span className="text-[11px] text-muted-foreground">LR weight</span>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-2">
+                  <CardContent className="space-y-2.5">
                     {feats.map((f) => (
                       <div key={f.term} className="space-y-1">
                         <div className="flex justify-between text-xs">
@@ -341,9 +342,11 @@ export function ModelPerformance({ data }: ModelPerformanceProps) {
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={`h-full rounded-full ${FEATURE_BAR_COLORS[lbl]}`}
-                            style={{ width: `${Math.round((f.weight / maxW) * 100)}%` }}
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.round((f.weight / maxW) * 100)}%` }}
+                            transition={{ duration: 0.6, ease: "easeOut" }}
+                            className={`h-full rounded-full bg-gradient-to-r ${FEATURE_BAR_COLORS[lbl]}`}
                           />
                         </div>
                       </div>
