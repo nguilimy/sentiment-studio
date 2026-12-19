@@ -13,3 +13,7 @@ models/*.joblib
 
 # Kaggle data cache
 ~/.cache/kagglehub/
+
+# React / Node
+frontend/node_modules/
+frontend/dist/
