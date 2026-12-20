@@ -498,7 +498,7 @@ export function ResultsOverview({ data }: ResultsOverviewProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              className="glass-panel-elevated w-full max-w-lg rounded-2xl p-6 space-y-4"
+              className="glass-elevated w-full max-w-lg rounded-2xl p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

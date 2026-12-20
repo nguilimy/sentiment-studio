@@ -88,7 +88,7 @@ export function LivePredictor({ sessionId, datasetName }: LivePredictorProps) {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-xl border border-border bg-card/50 p-1">
+        <div className="inline-flex rounded-xl glass-inset p-1">
           {(["Both", "Hybrid Ensemble", "VADER Lexicon"] as const).map((opt) => (
             <button
               key={opt}
@@ -125,7 +125,7 @@ export function LivePredictor({ sessionId, datasetName }: LivePredictorProps) {
       <Card elevated>
         <CardContent className="pt-5">
           <form onSubmit={handlePredict} className="space-y-3">
-            <div className="rounded-2xl border border-border bg-background/60 transition-all focus-within:border-violet-500/60 focus-within:ring-4 focus-within:ring-violet-500/10">
+            <div className="rounded-2xl glass-inset transition-all duration-300 focus-within:border-violet-500/60 focus-within:ring-4 focus-within:ring-violet-500/15">
               <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}

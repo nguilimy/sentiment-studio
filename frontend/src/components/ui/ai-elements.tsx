@@ -20,14 +20,13 @@ export function AnimatedNumber({
   useEffect(() => {
     let startTime: number | null = null;
     const duration = 650;
-    const from = 0;
-
     let rafId = 0;
+
     const step = (ts: number) => {
       if (startTime === null) startTime = ts;
       const progress = Math.min((ts - startTime) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(from + (value - from) * eased);
+      setDisplay(value * eased);
       if (progress < 1) {
         rafId = requestAnimationFrame(step);
       }
@@ -37,9 +36,7 @@ export function AnimatedNumber({
   }, [value]);
 
   const formatted =
-    decimals > 0
-      ? display.toFixed(decimals)
-      : Math.round(display).toLocaleString();
+    decimals > 0 ? display.toFixed(decimals) : Math.round(display).toLocaleString();
 
   return (
     <span className="tabular-nums">
@@ -50,27 +47,38 @@ export function AnimatedNumber({
   );
 }
 
-export function AIProcessingIndicator({ label = "Running neural sentiment pipeline..." }: { label?: string }) {
+export function AIProcessingIndicator({
+  label = "Synthesizing emotional polarity...",
+}: {
+  label?: string;
+}) {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 py-6">
-      <div className="relative flex h-14 w-14 items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0 rounded-full border border-violet-500/40 border-t-violet-400"
-        />
-        <motion.div
-          animate={{ rotate: -360 }}
-          transition={{ duration: 4.8, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-1.5 rounded-full border border-indigo-500/30 border-b-cyan-400"
-        />
-        <Sparkles className="h-5 w-5 text-violet-400" />
-      </div>
-      <div className="space-y-1 text-center">
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="text-xs text-muted-foreground">
-          TF-IDF Word + Char Feature Union · Calibrated LinearSVC · NLTK VADER
-        </p>
+    <div className="relative overflow-hidden rounded-2xl glass-inset p-6">
+      <motion.div
+        animate={{ x: ["-100%", "200%"] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-violet-500/15 to-transparent"
+      />
+      <div className="relative flex flex-col items-center justify-center gap-4">
+        <div className="relative flex h-14 w-14 items-center justify-center">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+            className="absolute inset-0 rounded-full border border-violet-500/40 border-t-violet-400"
+          />
+          <motion.div
+            animate={{ rotate: -360 }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
+            className="absolute inset-1.5 rounded-full border border-cyan-500/30 border-b-cyan-400"
+          />
+          <Sparkles className="h-5 w-5 text-violet-400" />
+        </div>
+        <div className="space-y-1 text-center">
+          <p className="text-sm font-medium text-foreground">{label}</p>
+          <p className="text-xs text-muted-foreground">
+            Word + Char TF-IDF Union · Calibrated LinearSVC · NLTK VADER
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -78,41 +86,38 @@ export function AIProcessingIndicator({ label = "Running neural sentiment pipeli
 
 export function NeuralOrb() {
   return (
-    <div className="relative flex h-44 w-44 items-center justify-center select-none pointer-events-none">
-      {/* Ambient aura */}
-      <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-violet-600/30 via-indigo-500/20 to-cyan-400/25 blur-2xl animate-pulse-slow" />
+    <div className="relative flex h-52 w-52 items-center justify-center select-none pointer-events-none">
+      <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-violet-600/35 via-indigo-500/25 to-cyan-400/30 blur-3xl animate-drift-slow" />
 
-      {/* Outer orbital ring */}
       <motion.div
         animate={{ rotate: 360 }}
-        transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
-        className="absolute inset-2 rounded-full border border-violet-400/20 border-dashed"
+        transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
+        className="absolute inset-2 rounded-full border border-violet-400/25 border-dashed"
       />
 
-      {/* Middle ring */}
       <motion.div
         animate={{ rotate: -360 }}
-        transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-        className="absolute inset-6 rounded-full border border-indigo-400/25"
+        transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+        className="absolute inset-7 rounded-full border border-indigo-400/30"
       >
-        <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_12px_#22d3ee]" />
+        <span className="absolute -top-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_#22d3ee]" />
+        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-violet-400 shadow-[0_0_12px_#a78bfa]" />
       </motion.div>
 
-      {/* Core glass sphere */}
-      <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-500/25 via-indigo-600/20 to-transparent backdrop-blur-xl shadow-[0_0_40px_-6px_rgba(139,92,246,0.55)]">
-        <div className="flex items-end gap-1">
-          {[14, 24, 18, 28, 16].map((h, idx) => (
+      <div className="relative flex h-24 w-24 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-violet-500/30 via-indigo-500/20 to-white/5 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_0_50px_-8px_rgba(139,92,246,0.65)]">
+        <div className="flex items-end gap-1.5">
+          {[14, 28, 20, 32, 16].map((h, idx) => (
             <motion.span
               key={idx}
-              animate={{ height: [h * 0.5, h, h * 0.6] }}
+              animate={{ height: [h * 0.45, h, h * 0.55] }}
               transition={{
-                duration: 1.6,
+                duration: 1.5,
                 repeat: Infinity,
                 repeatType: "mirror",
                 delay: idx * 0.14,
                 ease: "easeInOut",
               }}
-              className="w-1 rounded-full bg-gradient-to-t from-violet-400 to-cyan-300"
+              className="w-1.5 rounded-full bg-gradient-to-t from-violet-400 via-indigo-300 to-cyan-300"
               style={{ height: h }}
             />
           ))}

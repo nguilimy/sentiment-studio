@@ -9,8 +9,8 @@ export function Card({ className, elevated = false, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl transition-colors duration-200",
-        elevated ? "glass-panel-elevated" : "glass-panel",
+        "rounded-2xl transition-all duration-300",
+        elevated ? "glass-elevated" : "glass-surface",
         className
       )}
       {...props}

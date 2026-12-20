@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   Activity,
   BarChart3,
@@ -18,6 +18,7 @@ import { ModelPerformance } from "@/components/ModelPerformance";
 import { ResultsOverview } from "@/components/ResultsOverview";
 import { StudioHome } from "@/components/StudioHome";
 import { Badge } from "@/components/ui/badge";
+import { BrandMark } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -92,295 +93,335 @@ export function App() {
     }
   };
 
-  const navItems: {
-    id: ViewId;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    requiresData?: boolean;
+  const navGroups: {
+    group: string;
+    items: {
+      id: ViewId;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      requiresData?: boolean;
+    }[];
   }[] = [
-    { id: "studio", label: "AI Workspace", icon: Sparkles },
-    { id: "analytics", label: "Analytics", icon: BarChart3, requiresData: true },
-    { id: "predictor", label: "Live Predictor", icon: Activity },
-    { id: "models", label: "Model Metrics", icon: Cpu, requiresData: true },
-    { id: "architecture", label: "Architecture", icon: Layers },
+    {
+      group: "Workspace",
+      items: [{ id: "studio", label: "AI Workspace", icon: Sparkles }],
+    },
+    {
+      group: "Analytics",
+      items: [
+        { id: "analytics", label: "Analytics", icon: BarChart3, requiresData: true },
+        { id: "predictor", label: "Live Predictor", icon: Activity },
+      ],
+    },
+    {
+      group: "Intelligence",
+      items: [
+        { id: "models", label: "Model Metrics", icon: Cpu, requiresData: true },
+        { id: "architecture", label: "Architecture", icon: Layers },
+      ],
+    },
   ];
 
+  const flatNav = navGroups.flatMap((g) => g.items);
+
   return (
-    <div className="relative min-h-screen bg-background text-foreground bg-neural-grid flex">
-      {/* Ambient Atmospheric Lighting */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="absolute -top-40 left-1/4 h-[440px] w-[540px] rounded-full bg-violet-600/15 blur-[130px] animate-pulse-slow" />
-        <div className="absolute top-1/3 -right-32 h-[380px] w-[480px] rounded-full bg-indigo-500/12 blur-[130px]" />
-      </div>
+    <MotionConfig reducedMotion="user">
+      <div className="relative min-h-screen bg-background text-foreground bg-spatial-grid flex">
+        {/* Atmospheric Lighting + Fine Grain */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+          <div className="absolute inset-0 bg-noise" />
+          <div className="absolute -top-44 left-1/5 h-[520px] w-[620px] rounded-full bg-violet-600/20 blur-[140px] animate-drift-slow" />
+          <div className="absolute top-1/3 -right-40 h-[440px] w-[540px] rounded-full bg-blue-500/15 blur-[140px]" />
+          <div className="absolute -bottom-36 left-1/3 h-[380px] w-[480px] rounded-full bg-indigo-500/15 blur-[140px]" />
+        </div>
 
-      {/* ── Desktop Collapsible Floating Glass Sidebar ───────────────────── */}
-      <aside
-        className={cn(
-          "hidden md:flex flex-col justify-between sticky top-0 h-screen z-30 p-3 transition-all duration-300",
-          collapsed ? "w-[84px]" : "w-[252px]"
-        )}
-      >
-        <div className="glass-panel-elevated flex h-full flex-col justify-between rounded-2xl p-3">
-          <div className="space-y-5">
-            {/* Brand Header */}
-            <div className="flex items-center justify-between px-1 pt-1">
-              <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-[0_0_20px_-4px_rgba(139,92,246,0.7)]">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                {!collapsed && (
-                  <div className="truncate">
-                    <div className="font-display text-sm font-bold tracking-tight">
-                      Sentiment Studio
+        {/* ── Floating Glassmorphic Sidebar (Desktop) ────────────────────── */}
+        <aside
+          className={cn(
+            "hidden md:flex flex-col justify-between sticky top-0 h-screen z-30 p-3.5 transition-all duration-300",
+            collapsed ? "w-[88px]" : "w-[260px]"
+          )}
+        >
+          <div className="glass-nav flex h-full flex-col justify-between rounded-2xl p-3">
+            <div className="space-y-6">
+              {/* Brand */}
+              <div className="flex items-center justify-between px-1 pt-1">
+                <div className="flex items-center gap-2.5 overflow-hidden">
+                  <BrandMark />
+                  {!collapsed && (
+                    <div className="truncate">
+                      <div className="font-display text-sm font-bold tracking-tight">
+                        Sentiment Studio
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Emotion Intelligence
+                      </div>
                     </div>
-                    <div className="text-[10px] text-muted-foreground">Intelligence Platform</div>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setCollapsed((c) => !c)}
-                aria-label="Toggle sidebar"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
-              >
-                {collapsed ? (
-                  <ChevronRight className="h-4 w-4" />
-                ) : (
-                  <ChevronLeft className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-
-            {/* Navigation Items */}
-            <nav className="space-y-1">
-              {navItems.map((item) => {
-                const disabled = item.requiresData && !activeData;
-                const active = activeView === item.id;
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => setActiveView(item.id)}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      "relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer",
-                      disabled && "opacity-40 cursor-not-allowed",
-                      active
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="sidebar-active-pill"
-                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                        className="absolute inset-0 rounded-xl border border-violet-500/30 bg-gradient-to-r from-violet-500/15 to-indigo-500/10"
-                      />
-                    )}
-                    <Icon
-                      className={cn(
-                        "relative z-10 h-4 w-4 shrink-0",
-                        active && "text-violet-400"
-                      )}
-                    />
-                    {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Bottom Dataset Status Card */}
-          <div className="space-y-2">
-            {activeData && !collapsed && (
-              <div className="rounded-xl border border-border/80 bg-background/45 p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <Badge variant="positive" className="text-[10px]">
-                    Active Dataset
-                  </Badge>
-                  <span className="text-[10px] tabular-nums text-muted-foreground">
-                    {activeData.summary.total_rows.toLocaleString()} rows
-                  </span>
+                  )}
                 </div>
-                <p className="truncate font-mono text-[11px] font-medium">
-                  {activeData.dataset_name}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setCollapsed((c) => !c)}
+                  aria-label="Toggle sidebar"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                >
+                  {collapsed ? (
+                    <ChevronRight className="h-4 w-4" />
+                  ) : (
+                    <ChevronLeft className="h-4 w-4" />
+                  )}
+                </button>
               </div>
-            )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-center"
-              onClick={() => {
-                setActiveData(null);
-                setUploadError(null);
-                setActiveView("studio");
-              }}
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" />
-              {!collapsed && <span>New Analysis</span>}
-            </Button>
-          </div>
-        </div>
-      </aside>
-
-      {/* ── Main Content Shell ───────────────────────────────────────────── */}
-      <div className="relative z-10 flex flex-1 flex-col min-w-0 pb-20 md:pb-8">
-        {/* Top Contextual Header */}
-        <header className="sticky top-0 z-20 border-b border-border/70 bg-background/70 backdrop-blur-xl">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-medium text-muted-foreground hidden sm:inline">
-                Sentiment Studio
-              </span>
-              <span className="text-muted-foreground hidden sm:inline">/</span>
-              <span className="font-display text-sm font-semibold text-foreground">
-                {VIEW_META[activeView].title}
-              </span>
-              {activeData && (
-                <Badge variant="secondary" className="hidden lg:inline-flex font-mono text-[10px] ml-2">
-                  {activeData.dataset_name}
-                </Badge>
-              )}
+              {/* Grouped Navigation */}
+              <div className="space-y-4">
+                {navGroups.map((grp) => (
+                  <div key={grp.group} className="space-y-1">
+                    {!collapsed && (
+                      <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                        {grp.group}
+                      </div>
+                    )}
+                    {grp.items.map((item) => {
+                      const disabled = item.requiresData && !activeData;
+                      const active = activeView === item.id;
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setActiveView(item.id)}
+                          title={collapsed ? item.label : undefined}
+                          className={cn(
+                            "relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer",
+                            disabled && "opacity-35 cursor-not-allowed",
+                            active
+                              ? "text-foreground"
+                              : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
+                          )}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="sidebar-active-pill"
+                              transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                              className="absolute inset-0 rounded-xl border border-violet-500/35 bg-gradient-to-r from-violet-500/18 to-indigo-500/12 shadow-[0_0_20px_-6px_rgba(139,92,246,0.5)]"
+                            />
+                          )}
+                          <Icon
+                            className={cn(
+                              "relative z-10 h-4 w-4 shrink-0",
+                              active && "text-violet-400"
+                            )}
+                          />
+                          {!collapsed && (
+                            <span className="relative z-10 truncate">{item.label}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            {/* Bottom Dataset & New Analysis */}
+            <div className="space-y-2.5">
+              {activeData && !collapsed && (
+                <div className="rounded-xl glass-inset p-3 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="positive" className="text-[10px]">
+                      Active
+                    </Badge>
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {activeData.summary.total_rows.toLocaleString()} rows
+                    </span>
+                  </div>
+                  <p className="truncate font-mono text-[11px] font-medium">
+                    {activeData.dataset_name}
+                  </p>
+                </div>
+              )}
+
               <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setDark((d) => !d)}
-                aria-label="Toggle theme"
-                title={dark ? "Switch to Light theme" : "Switch to Dark theme"}
+                variant="outline"
+                size="sm"
+                className="w-full justify-center"
+                onClick={() => {
+                  setActiveData(null);
+                  setUploadError(null);
+                  setActiveView("studio");
+                }}
               >
-                {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                {!collapsed && <span>New Analysis</span>}
               </Button>
-              <div className="hidden sm:flex items-center gap-2 rounded-full border border-border bg-card/60 px-2.5 py-1 text-xs">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-500/20 text-violet-400">
-                  <User className="h-3 w-3" />
-                </span>
-                <span className="font-medium">Workspace</span>
-              </div>
             </div>
           </div>
-        </header>
+        </aside>
 
-        {/* Active View Area with Fluid Transitions */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeView}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-            >
-              {activeView === "studio" && (
-                <StudioHome
-                  onUploadFile={handleUpload}
-                  onAnalyzeBatchText={handleAnalyzeBatchText}
-                  isLoading={isUploading}
-                  error={uploadError}
-                />
-              )}
-              {activeView === "analytics" && activeData && (
-                <ResultsOverview data={activeData} />
-              )}
-              {activeView === "predictor" && (
-                <LivePredictor
-                  sessionId={activeData?.session_id}
-                  datasetName={activeData?.dataset_name}
-                />
-              )}
-              {activeView === "models" && activeData && (
-                <ModelPerformance data={activeData} />
-              )}
-              {activeView === "architecture" && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="font-display text-2xl font-bold tracking-tight">
-                      System Architecture
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      End-to-end NLP inference, validation, and visualization stack.
-                    </p>
-                  </div>
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>1. Multi-Format Ingestion</CardTitle>
-                        <CardDescription>FastAPI + strict schema validator</CardDescription>
-                      </CardHeader>
-                      <CardContent className="text-xs leading-relaxed text-muted-foreground">
-                        Accepts <code className="font-mono">.json</code>,{" "}
-                        <code className="font-mono">.jsonl</code>,{" "}
-                        <code className="font-mono">.csv</code>,{" "}
-                        <code className="font-mono">.pdf</code>,{" "}
-                        <code className="font-mono">.odt</code>,{" "}
-                        <code className="font-mono">.txt</code>, and direct written text.
-                        Automatically detects review text and label columns.
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>2. Hybrid NLP Pipeline</CardTitle>
-                        <CardDescription>Scikit-learn + NLTK VADER</CardDescription>
-                      </CardHeader>
-                      <CardContent className="text-xs leading-relaxed text-muted-foreground">
-                        Contraction expansion, negation-preserving stopwords, WordNet lemmatization,
-                        and Word (1–3) + Char (3–5) TF-IDF features powering a Calibrated LinearSVC +
-                        Logistic Regression ensemble.
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>3. Glassmorphic React UI</CardTitle>
-                        <CardDescription>React + Tailwind + Framer Motion</CardDescription>
-                      </CardHeader>
-                      <CardContent className="text-xs leading-relaxed text-muted-foreground">
-                        Built with TypeScript, Tailwind CSS v4, Framer Motion transitions, and
-                        Recharts visualizations with responsive mobile & desktop navigation.
-                      </CardContent>
-                    </Card>
-                  </div>
+        {/* ── Main Content Shell ─────────────────────────────────────────── */}
+        <div className="relative z-10 flex flex-1 flex-col min-w-0 pb-24 md:pb-10">
+          {/* Floating Glass Top Bar */}
+          <header className="sticky top-0 z-20 px-4 pt-3.5 sm:px-6">
+            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl glass-nav px-4">
+              <div className="flex items-center gap-2 text-xs">
+                <div className="md:hidden">
+                  <BrandMark className="h-7 w-7" />
                 </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </main>
-      </div>
-
-      {/* ── Dedicated Mobile Bottom Navigation Bar ─────────────────────────── */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/85 backdrop-blur-xl md:hidden">
-        <div className="flex items-center justify-around px-2 py-1.5">
-          {navItems.slice(0, 4).map((item) => {
-            const disabled = item.requiresData && !activeData;
-            const active = activeView === item.id;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => setActiveView(item.id)}
-                className={cn(
-                  "flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[10px] font-medium transition-colors",
-                  disabled && "opacity-35",
-                  active ? "text-violet-400" : "text-muted-foreground"
+                <span className="hidden sm:inline font-medium text-muted-foreground">
+                  {VIEW_META[activeView].group}
+                </span>
+                <span className="hidden sm:inline text-muted-foreground">/</span>
+                <span className="font-display text-sm font-semibold text-foreground">
+                  {VIEW_META[activeView].title}
+                </span>
+                {activeData && (
+                  <Badge
+                    variant="secondary"
+                    className="hidden lg:inline-flex font-mono text-[10px] ml-2"
+                  >
+                    {activeData.dataset_name}
+                  </Badge>
                 )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setDark((d) => !d)}
+                  aria-label="Toggle theme"
+                  title={dark ? "Switch to Light theme" : "Switch to Dark theme"}
+                >
+                  {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </Button>
+                <div className="hidden sm:flex items-center gap-2 rounded-full glass-inset px-3 py-1 text-xs">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-500/20 text-violet-400">
+                    <User className="h-3 w-3" />
+                  </span>
+                  <span className="font-medium">AI Studio</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Active View */}
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeView}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: "easeOut" }}
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.label.split(" ")[0]}</span>
-              </button>
-            );
-          })}
+                {activeView === "studio" && (
+                  <StudioHome
+                    onUploadFile={handleUpload}
+                    onAnalyzeBatchText={handleAnalyzeBatchText}
+                    isLoading={isUploading}
+                    error={uploadError}
+                  />
+                )}
+                {activeView === "analytics" && activeData && (
+                  <ResultsOverview data={activeData} />
+                )}
+                {activeView === "predictor" && (
+                  <LivePredictor
+                    sessionId={activeData?.session_id}
+                    datasetName={activeData?.dataset_name}
+                  />
+                )}
+                {activeView === "models" && activeData && (
+                  <ModelPerformance data={activeData} />
+                )}
+                {activeView === "architecture" && (
+                  <div className="space-y-6">
+                    <div>
+                      <h2 className="font-display text-2xl font-bold tracking-tight">
+                        System Architecture
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        End-to-end NLP inference, validation, and spatial visualization stack.
+                      </p>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>1. Multi-Format Ingestion</CardTitle>
+                          <CardDescription>FastAPI + strict schema validator</CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-xs leading-relaxed text-muted-foreground">
+                          Accepts <code className="font-mono">.json</code>,{" "}
+                          <code className="font-mono">.jsonl</code>,{" "}
+                          <code className="font-mono">.csv</code>,{" "}
+                          <code className="font-mono">.pdf</code>,{" "}
+                          <code className="font-mono">.odt</code>,{" "}
+                          <code className="font-mono">.txt</code>, and direct written text.
+                          Automatically detects review text and label columns.
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>2. Hybrid NLP Pipeline</CardTitle>
+                          <CardDescription>Scikit-learn + NLTK VADER</CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-xs leading-relaxed text-muted-foreground">
+                          Contraction expansion, negation-preserving stopwords, WordNet
+                          lemmatization, and Word (1–3) + Char (3–5) TF-IDF features powering a
+                          Calibrated LinearSVC + Logistic Regression ensemble.
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>3. VisionOS Glass UI</CardTitle>
+                          <CardDescription>React + Tailwind + Framer Motion</CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-xs leading-relaxed text-muted-foreground">
+                          Built with TypeScript, 4-tier glassmorphism tokens, Framer Motion
+                          transitions, and Recharts visualizations with responsive mobile & desktop
+                          navigation.
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
         </div>
-      </nav>
-    </div>
+
+        {/* ── Mobile Glass Bottom Dock ───────────────────────────────────── */}
+        <nav className="fixed bottom-3 inset-x-3 z-40 rounded-2xl glass-nav md:hidden">
+          <div className="flex items-center justify-around px-2 py-1.5">
+            {flatNav.slice(0, 4).map((item) => {
+              const disabled = item.requiresData && !activeData;
+              const active = activeView === item.id;
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setActiveView(item.id)}
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[10px] font-medium transition-colors",
+                    disabled && "opacity-35",
+                    active ? "text-violet-400" : "text-muted-foreground"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label.split(" ")[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+    </MotionConfig>
   );
 }
 
