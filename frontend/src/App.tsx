@@ -3,48 +3,92 @@ import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   Activity,
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
-  Layers,
+  Bell,
+  Clock,
+  Diamond,
+  FileText,
+  Home,
   Moon,
-  Plus,
-  Sparkles,
+  Search,
+  Settings,
   Sun,
+  Upload,
   User,
+  X,
 } from "lucide-react";
+import { HistoryView } from "@/components/HistoryView";
 import { LivePredictor } from "@/components/LivePredictor";
 import { ModelPerformance } from "@/components/ModelPerformance";
+import { NeonDashboard, type HistoryItem } from "@/components/NeonDashboard";
 import { ResultsOverview } from "@/components/ResultsOverview";
-import { StudioHome } from "@/components/StudioHome";
-import { Badge } from "@/components/ui/badge";
-import { BrandMark } from "@/components/ui/brand";
+import { BrainLogoMark } from "@/components/ui/neon-primitives";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { AnalyzeResponse } from "@/types/sentiment";
+import type { AnalyzeResponse, PredictResponse } from "@/types/sentiment";
 
-type ViewId = "studio" | "analytics" | "predictor" | "models" | "architecture";
+type ViewId = "home" | "analysis" | "analytics" | "history" | "reports" | "settings";
 
-const VIEW_META: Record<ViewId, { title: string; group: string }> = {
-  studio: { title: "AI Workspace", group: "Workspace" },
-  analytics: { title: "Analytics Overview", group: "Analytics" },
-  predictor: { title: "Live Predictor", group: "Analytics" },
-  models: { title: "Model Performance", group: "Intelligence" },
-  architecture: { title: "System Architecture", group: "Intelligence" },
-};
+const STORAGE_KEY = "sentiment_studio_history_v1";
+
+function loadHistory(): HistoryItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as HistoryItem[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function App() {
   const [dark, setDark] = useState(true);
-  const [collapsed, setCollapsed] = useState(false);
-  const [activeView, setActiveView] = useState<ViewId>("studio");
+  const [activeView, setActiveView] = useState<ViewId>("home");
   const [activeData, setActiveData] = useState<AnalyzeResponse | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
+  const [searchQuery, setSearchQuery] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, 60)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [history]);
+
+  const handlePredictSingle = async (text: string): Promise<PredictResponse> => {
+    const res = await fetch("/api/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        session_id: activeData?.session_id || null,
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || "Prediction failed.");
+    }
+    const data: PredictResponse = await res.json();
+    const confidence = Math.max(...Object.values(data.ml.probabilities)) * 100;
+    const entry: HistoryItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      text,
+      sentiment: data.ml.label,
+      confidence,
+      vaderLabel: data.vader.label,
+      vaderCompound: data.vader.scores.compound,
+      probabilities: data.ml.probabilities,
+      cleanedText: data.ml.cleaned_text,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+    setHistory((prev) => [entry, ...prev].slice(0, 60));
+    return data;
+  };
 
   const handleUpload = async (file: File) => {
     setIsUploading(true);
@@ -77,7 +121,7 @@ export function App() {
       const res = await fetch("/api/analyze-text", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, title: "Written text input" }),
+        body: JSON.stringify({ text, title: "Written text batch" }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -93,299 +137,277 @@ export function App() {
     }
   };
 
-  const navGroups: {
-    group: string;
-    items: {
-      id: ViewId;
-      label: string;
-      icon: React.ComponentType<{ className?: string }>;
-      requiresData?: boolean;
-    }[];
+  const navItems: {
+    id: ViewId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    {
-      group: "Workspace",
-      items: [{ id: "studio", label: "AI Workspace", icon: Sparkles }],
-    },
-    {
-      group: "Analytics",
-      items: [
-        { id: "analytics", label: "Analytics", icon: BarChart3, requiresData: true },
-        { id: "predictor", label: "Live Predictor", icon: Activity },
-      ],
-    },
-    {
-      group: "Intelligence",
-      items: [
-        { id: "models", label: "Model Metrics", icon: Cpu, requiresData: true },
-        { id: "architecture", label: "Architecture", icon: Layers },
-      ],
-    },
+    { id: "home", label: "Home", icon: Home },
+    { id: "analysis", label: "Sentiment Analysis", icon: Activity },
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "history", label: "History", icon: Clock },
+    { id: "reports", label: "Reports", icon: FileText },
+    { id: "settings", label: "Settings", icon: Settings },
   ];
-
-  const flatNav = navGroups.flatMap((g) => g.items);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-background text-foreground bg-spatial-grid flex">
-        {/* Atmospheric Lighting + Fine Grain */}
-        <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-          <div className="absolute inset-0 bg-noise" />
-          <div className="absolute -top-44 left-1/5 h-[520px] w-[620px] rounded-full bg-violet-600/20 blur-[140px] animate-drift-slow" />
-          <div className="absolute top-1/3 -right-40 h-[440px] w-[540px] rounded-full bg-blue-500/15 blur-[140px]" />
-          <div className="absolute -bottom-36 left-1/3 h-[380px] w-[480px] rounded-full bg-indigo-500/15 blur-[140px]" />
-        </div>
-
-        {/* ── Floating Glassmorphic Sidebar (Desktop) ────────────────────── */}
-        <aside
-          className={cn(
-            "hidden md:flex flex-col justify-between sticky top-0 h-screen z-30 p-3.5 transition-all duration-300",
-            collapsed ? "w-[88px]" : "w-[260px]"
-          )}
-        >
-          <div className="glass-nav flex h-full flex-col justify-between rounded-2xl p-3">
+      <div className="relative min-h-screen neon-ribbon-bg text-foreground flex">
+        {/* ── Left Fixed Neon Glass Sidebar ──────────────────────────────── */}
+        <aside className="hidden md:flex flex-col justify-between sticky top-0 h-screen w-[240px] shrink-0 p-3 z-30">
+          <div className="neon-sidebar flex h-full flex-col justify-between rounded-2xl p-3.5">
             <div className="space-y-6">
               {/* Brand */}
-              <div className="flex items-center justify-between px-1 pt-1">
-                <div className="flex items-center gap-2.5 overflow-hidden">
-                  <BrandMark />
-                  {!collapsed && (
-                    <div className="truncate">
-                      <div className="font-display text-sm font-bold tracking-tight">
-                        Sentiment Studio
-                      </div>
-                      <div className="text-[10px] text-muted-foreground">
-                        Emotion Intelligence
-                      </div>
-                    </div>
-                  )}
+              <button
+                type="button"
+                onClick={() => setActiveView("home")}
+                className="flex items-center gap-2.5 px-1 pt-1 text-left cursor-pointer"
+              >
+                <BrainLogoMark />
+                <div className="leading-tight">
+                  <div className="font-display text-sm font-bold text-foreground">
+                    Sentiment
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-display text-sm font-bold text-foreground">Studio</span>
+                    <span className="rounded-md bg-gradient-to-r from-violet-600 to-indigo-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      AI
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {/* Nav links */}
+              <nav className="space-y-1">
+                {navItems.map((item) => {
+                  const active = activeView === item.id;
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveView(item.id)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-all cursor-pointer",
+                        active
+                          ? "neon-pill-active"
+                          : "text-muted-foreground hover:text-foreground hover:bg-violet-500/10"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Bottom Promo / Upload Card + Profile */}
+            <div className="space-y-3">
+              <div className="neon-card rounded-2xl p-3.5 text-center space-y-2.5 bg-gradient-to-b from-violet-600/20 to-indigo-900/20">
+                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/25 text-violet-300 shadow-[0_0_18px_-4px_rgba(167,139,250,0.9)]">
+                  <Diamond className="h-4 w-4" />
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-foreground">
+                    Batch Dataset Mode
+                  </div>
+                  <p className="text-[10px] text-muted-foreground leading-snug">
+                    Upload CSV, JSON, PDF, ODT or TXT files
+                  </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setCollapsed((c) => !c)}
-                  aria-label="Toggle sidebar"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+                  onClick={() => setActiveView("home")}
+                  className="neon-btn-primary w-full rounded-xl py-1.5 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  {collapsed ? (
-                    <ChevronRight className="h-4 w-4" />
-                  ) : (
-                    <ChevronLeft className="h-4 w-4" />
-                  )}
+                  <Upload className="h-3 w-3" />
+                  Analyze File →
                 </button>
               </div>
 
-              {/* Grouped Navigation */}
-              <div className="space-y-4">
-                {navGroups.map((grp) => (
-                  <div key={grp.group} className="space-y-1">
-                    {!collapsed && (
-                      <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                        {grp.group}
-                      </div>
-                    )}
-                    {grp.items.map((item) => {
-                      const disabled = item.requiresData && !activeData;
-                      const active = activeView === item.id;
-                      const Icon = item.icon;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => setActiveView(item.id)}
-                          title={collapsed ? item.label : undefined}
-                          className={cn(
-                            "relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer",
-                            disabled && "opacity-35 cursor-not-allowed",
-                            active
-                              ? "text-foreground"
-                              : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
-                          )}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="sidebar-active-pill"
-                              transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                              className="absolute inset-0 rounded-xl border border-violet-500/35 bg-gradient-to-r from-violet-500/18 to-indigo-500/12 shadow-[0_0_20px_-6px_rgba(139,92,246,0.5)]"
-                            />
-                          )}
-                          <Icon
-                            className={cn(
-                              "relative z-10 h-4 w-4 shrink-0",
-                              active && "text-violet-400"
-                            )}
-                          />
-                          {!collapsed && (
-                            <span className="relative z-10 truncate">{item.label}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Dataset & New Analysis */}
-            <div className="space-y-2.5">
-              {activeData && !collapsed && (
-                <div className="rounded-xl glass-inset p-3 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="positive" className="text-[10px]">
-                      Active
-                    </Badge>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">
-                      {activeData.summary.total_rows.toLocaleString()} rows
-                    </span>
-                  </div>
-                  <p className="truncate font-mono text-[11px] font-medium">
-                    {activeData.dataset_name}
-                  </p>
+              <div className="neon-inset flex items-center gap-2.5 rounded-xl px-2.5 py-2">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 text-white">
+                  <User className="h-4 w-4" />
                 </div>
-              )}
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-center"
-                onClick={() => {
-                  setActiveData(null);
-                  setUploadError(null);
-                  setActiveView("studio");
-                }}
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0" />
-                {!collapsed && <span>New Analysis</span>}
-              </Button>
+                <div className="min-w-0 leading-tight">
+                  <div className="truncate text-xs font-semibold text-foreground">
+                    Alex Johnson
+                  </div>
+                  <div className="text-[10px] text-amber-300">AI Studio Workspace</div>
+                </div>
+              </div>
             </div>
           </div>
         </aside>
 
         {/* ── Main Content Shell ─────────────────────────────────────────── */}
-        <div className="relative z-10 flex flex-1 flex-col min-w-0 pb-24 md:pb-10">
-          {/* Floating Glass Top Bar */}
-          <header className="sticky top-0 z-20 px-4 pt-3.5 sm:px-6">
-            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl glass-nav px-4">
-              <div className="flex items-center gap-2 text-xs">
-                <div className="md:hidden">
-                  <BrandMark className="h-7 w-7" />
-                </div>
-                <span className="hidden sm:inline font-medium text-muted-foreground">
-                  {VIEW_META[activeView].group}
-                </span>
-                <span className="hidden sm:inline text-muted-foreground">/</span>
-                <span className="font-display text-sm font-semibold text-foreground">
-                  {VIEW_META[activeView].title}
-                </span>
-                {activeData && (
-                  <Badge
-                    variant="secondary"
-                    className="hidden lg:inline-flex font-mono text-[10px] ml-2"
+        <div className="relative z-10 flex flex-1 flex-col min-w-0 pb-24 md:pb-8">
+          {/* Top Search & Utility Header */}
+          <header className="sticky top-0 z-20 px-4 pt-3 sm:px-6">
+            <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-4">
+              {/* Mobile Logo */}
+              <div className="md:hidden flex items-center gap-2">
+                <BrainLogoMark className="h-8 w-8" />
+                <span className="font-display text-sm font-bold">Sentiment AI</span>
+              </div>
+
+              {/* Search Bar */}
+              <div className="hidden sm:flex items-center gap-2 rounded-full neon-card px-3.5 py-1.5 w-full max-w-sm">
+                <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (activeView === "home" && e.target.value.trim()) {
+                      setActiveView("history");
+                    }
+                  }}
+                  placeholder="Search anything... ⌘K"
+                  className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label="Clear search"
                   >
-                    {activeData.dataset_name}
-                  </Badge>
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
+              {/* Right Utility Controls */}
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
                   onClick={() => setDark((d) => !d)}
                   aria-label="Toggle theme"
-                  title={dark ? "Switch to Light theme" : "Switch to Dark theme"}
+                  className="neon-card flex h-9 w-9 items-center justify-center rounded-full text-foreground cursor-pointer"
                 >
                   {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </Button>
-                <div className="hidden sm:flex items-center gap-2 rounded-full glass-inset px-3 py-1 text-xs">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-500/20 text-violet-400">
-                    <User className="h-3 w-3" />
-                  </span>
-                  <span className="font-medium">AI Studio</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("history")}
+                  aria-label="Recent activity"
+                  className="neon-card relative flex h-9 w-9 items-center justify-center rounded-full text-foreground cursor-pointer"
+                >
+                  <Bell className="h-4 w-4" />
+                  {history.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                      {Math.min(history.length, 99)}
+                    </span>
+                  )}
+                </button>
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-400/50 bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-[0_0_16px_-4px_rgba(139,92,246,0.8)]">
+                  <User className="h-4 w-4" />
                 </div>
               </div>
             </div>
           </header>
 
-          {/* Active View */}
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          {/* Active Page */}
+          <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-4 sm:px-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeView}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.24, ease: "easeOut" }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
               >
-                {activeView === "studio" && (
-                  <StudioHome
+                {activeView === "home" && (
+                  <NeonDashboard
+                    history={history}
+                    activeData={activeData}
+                    onPredictSingle={handlePredictSingle}
                     onUploadFile={handleUpload}
                     onAnalyzeBatchText={handleAnalyzeBatchText}
-                    isLoading={isUploading}
-                    error={uploadError}
+                    onOpenHistory={() => setActiveView("history")}
+                    onOpenAnalytics={() => setActiveView("analytics")}
+                    isUploading={isUploading}
+                    uploadError={uploadError}
                   />
                 )}
-                {activeView === "analytics" && activeData && (
-                  <ResultsOverview data={activeData} />
-                )}
-                {activeView === "predictor" && (
+
+                {activeView === "analysis" && (
                   <LivePredictor
                     sessionId={activeData?.session_id}
                     datasetName={activeData?.dataset_name}
                   />
                 )}
-                {activeView === "models" && activeData && (
-                  <ModelPerformance data={activeData} />
+
+                {activeView === "analytics" &&
+                  (activeData ? (
+                    <ResultsOverview data={activeData} />
+                  ) : (
+                    <div className="neon-card rounded-2xl p-12 text-center space-y-3">
+                      <BarChart3 className="h-8 w-8 mx-auto text-violet-400" />
+                      <h2 className="font-display text-lg font-bold">No dataset uploaded yet</h2>
+                      <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                        Upload a CSV, JSON, PDF, ODT, or TXT file from Home to unlock full dataset
+                        analytics, charts, and searchable review tables.
+                      </p>
+                      <Button onClick={() => setActiveView("home")}>Go to Home</Button>
+                    </div>
+                  ))}
+
+                {activeView === "history" && (
+                  <HistoryView
+                    history={history}
+                    searchQuery={searchQuery}
+                    onClearHistory={() => setHistory([])}
+                  />
                 )}
-                {activeView === "architecture" && (
-                  <div className="space-y-6">
+
+                {activeView === "reports" &&
+                  (activeData ? (
+                    <ModelPerformance data={activeData} />
+                  ) : (
+                    <div className="neon-card rounded-2xl p-12 text-center space-y-3">
+                      <FileText className="h-8 w-8 mx-auto text-violet-400" />
+                      <h2 className="font-display text-lg font-bold">Model Reports</h2>
+                      <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                        Upload a labeled dataset (with rating/sentiment column) to generate a
+                        confusion matrix, F1 benchmarks, and predictive n-gram report.
+                      </p>
+                      <Button onClick={() => setActiveView("home")}>Upload Dataset</Button>
+                    </div>
+                  ))}
+
+                {activeView === "settings" && (
+                  <div className="space-y-5 max-w-2xl">
                     <div>
-                      <h2 className="font-display text-2xl font-bold tracking-tight">
-                        System Architecture
-                      </h2>
+                      <h2 className="font-display text-2xl font-bold tracking-tight">Settings</h2>
                       <p className="text-xs text-muted-foreground">
-                        End-to-end NLP inference, validation, and spatial visualization stack.
+                        Customize appearance and workspace preferences.
                       </p>
                     </div>
-                    <div className="grid gap-4 md:grid-cols-3">
-                      <Card>
-                        <CardHeader>
-                          <CardTitle>1. Multi-Format Ingestion</CardTitle>
-                          <CardDescription>FastAPI + strict schema validator</CardDescription>
-                        </CardHeader>
-                        <CardContent className="text-xs leading-relaxed text-muted-foreground">
-                          Accepts <code className="font-mono">.json</code>,{" "}
-                          <code className="font-mono">.jsonl</code>,{" "}
-                          <code className="font-mono">.csv</code>,{" "}
-                          <code className="font-mono">.pdf</code>,{" "}
-                          <code className="font-mono">.odt</code>,{" "}
-                          <code className="font-mono">.txt</code>, and direct written text.
-                          Automatically detects review text and label columns.
-                        </CardContent>
-                      </Card>
-
-                      <Card>
-                        <CardHeader>
-                          <CardTitle>2. Hybrid NLP Pipeline</CardTitle>
-                          <CardDescription>Scikit-learn + NLTK VADER</CardDescription>
-                        </CardHeader>
-                        <CardContent className="text-xs leading-relaxed text-muted-foreground">
-                          Contraction expansion, negation-preserving stopwords, WordNet
-                          lemmatization, and Word (1–3) + Char (3–5) TF-IDF features powering a
-                          Calibrated LinearSVC + Logistic Regression ensemble.
-                        </CardContent>
-                      </Card>
-
-                      <Card>
-                        <CardHeader>
-                          <CardTitle>3. VisionOS Glass UI</CardTitle>
-                          <CardDescription>React + Tailwind + Framer Motion</CardDescription>
-                        </CardHeader>
-                        <CardContent className="text-xs leading-relaxed text-muted-foreground">
-                          Built with TypeScript, 4-tier glassmorphism tokens, Framer Motion
-                          transitions, and Recharts visualizations with responsive mobile & desktop
-                          navigation.
-                        </CardContent>
-                      </Card>
+                    <div className="neon-card rounded-2xl p-5 flex items-center justify-between">
+                      <div>
+                        <div className="text-sm font-semibold">Theme Appearance</div>
+                        <p className="text-xs text-muted-foreground">
+                          Currently using {dark ? "Neon Dark" : "Pearl Light"} mode.
+                        </p>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => setDark((d) => !d)}>
+                        {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                        Switch to {dark ? "Light" : "Dark"}
+                      </Button>
+                    </div>
+                    <div className="neon-card rounded-2xl p-5 flex items-center justify-between">
+                      <div>
+                        <div className="text-sm font-semibold">Clear Local History</div>
+                        <p className="text-xs text-muted-foreground">
+                          Remove {history.length} saved analysis entries from this browser.
+                        </p>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => setHistory([])}>
+                        Clear History
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -394,23 +416,20 @@ export function App() {
           </main>
         </div>
 
-        {/* ── Mobile Glass Bottom Dock ───────────────────────────────────── */}
-        <nav className="fixed bottom-3 inset-x-3 z-40 rounded-2xl glass-nav md:hidden">
+        {/* ── Mobile Bottom Dock ─────────────────────────────────────────── */}
+        <nav className="fixed bottom-3 inset-x-3 z-40 rounded-2xl neon-sidebar md:hidden">
           <div className="flex items-center justify-around px-2 py-1.5">
-            {flatNav.slice(0, 4).map((item) => {
-              const disabled = item.requiresData && !activeData;
+            {navItems.slice(0, 5).map((item) => {
               const active = activeView === item.id;
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  disabled={disabled}
                   onClick={() => setActiveView(item.id)}
                   className={cn(
-                    "flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[10px] font-medium transition-colors",
-                    disabled && "opacity-35",
-                    active ? "text-violet-400" : "text-muted-foreground"
+                    "flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[10px] font-medium",
+                    active ? "text-violet-300" : "text-muted-foreground"
                   )}
                 >
                   <Icon className="h-4 w-4" />
